@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Produção - Treinamento OEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #0a0f1a;
+      --bg-card: #111827;
+      --bg-card-hover: #1a2236;
+      --bg-input: #0a0f1a;
+      --accent-blue: #3b82f6;
+      --accent-cyan: #06b6d4;
+      --accent-green: #10b981;
+      --accent-yellow: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-purple: #8b5cf6;
+      --accent-orange: #f97316;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border: #1e293b;
+      --gradient-1: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+      --gradient-success: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      --gradient-warning: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      --gradient-danger: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+    }
+
+    [data-theme="light"] {
+      --bg-dark: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f8fafc;
+      --bg-input: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #cbd5e1;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.06) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(6, 182, 212, 0.06) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 1700px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .theme-toggle {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: var(--shadow);
+    }
+
+    .theme-toggle:hover { border-color: var(--accent-blue); }
+
+    .theme-toggle-icon { font-size: 1.1rem; }
+    .theme-toggle-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 2rem;
+      animation: fadeInDown 0.8s ease;
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 0.5rem 1rem;
+      border-radius: 50px;
+      font-size: 0.85rem;
+      color: var(--accent-blue);
+      margin-bottom: 1rem;
+    }
+    .header-badge::before { content: '🏭'; }
+
+    h1 {
+      font-family: 'Archivo Black', sans-serif;
+      font-size: clamp(1.6rem, 4vw, 2.5rem);
+      background: var(--gradient-1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      max-width: 900px;
+      margin: 0 auto;
+      line-height: 1.5;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 1200px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      animation: fadeIn 0.6s ease;
+      transition: background 0.3s ease, border-color 0.3s ease;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.875rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    .card-icon.blue { background: rgba(59, 130, 246, 0.2); }
+    .card-icon.cyan { background: rgba(6, 182, 212, 0.2); }
+    .card-icon.green { background: rgba(16, 185, 129, 0.2); }
+    .card-icon.purple { background: rgba(139, 92, 246, 0.2); }
+
+    .card-title {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .config-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .form-label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .form-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 0.875rem;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    .turno-display {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      border-radius: 10px;
+      padding: 1rem;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      text-align: center;
+      margin-top: 0.75rem;
+    }
+
+    .turno-stat-value {
+      font-family: 'Archivo Black', sans-serif;
+      font-size: 1.3rem;
+      color: var(--accent-purple);
+    }
+
+    .turno-stat-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .speed-display {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(6, 182, 212, 0.1) 100%);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 10px;
+      padding: 0.875rem;
+      text-align: center;
+      margin-top: 0.5rem;
+    }
+
+    .speed-value {
+      font-family: 'Archivo Black', sans-serif;
+      font-size: 1.75rem;
+      background: var(--gradient-1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .speed-unit {
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+    }
+
+    .tolerancia-section {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .tolerancia-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .tolerancia-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.6rem;
+    }
+
+    .tolerancia-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+    }
+
+    .tolerancia-item label {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      flex: 1;
+    }
+
+    .tolerancia-item input {
+      width: 70px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.35rem 0.5rem;
+      color: var(--text-primary);
+      font-size: 0.8rem;
+      text-align: center;
+      font-family: inherit;
+    }
+
+    .tolerancia-item input:focus { outline: none; border-color: var(--accent-blue); }
+
+    .tolerancia-item span {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Paradas */
+    .paradas-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-bottom: 0.875rem;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .parada-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      transition: all 0.2s ease;
+    }
+
+    .parada-item:hover { border-color: var(--accent-cyan); }
+
+    .parada-item.pp { border-left: 3px solid var(--accent-green); }
+    .parada-item.pnp { border-left: 3px solid var(--accent-orange); }
+
+    .parada-row-1 {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .parada-row-2 {
+      display: grid;
+      grid-template-columns: minmax(110px, 125px) minmax(110px, 125px) 1fr;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .parada-item .form-input {
+      padding: 0.45rem 0.5rem;
+      font-size: 0.8rem;
+    }
+
+    /* Fix para inputs de time não cortarem */
+    input[type="time"].form-input { min-width: 110px; }
+
+    .tipo-toggle {
+      display: flex;
+      gap: 0;
+      background: var(--bg-card);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .tipo-btn {
+      padding: 0.4rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .tipo-btn.pp.active { background: var(--accent-green); color: white; }
+    .tipo-btn.pnp.active { background: var(--accent-orange); color: white; }
+
+    .btn-remove {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: var(--accent-red);
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      transition: all 0.2s ease;
+    }
+    .btn-remove:hover { background: rgba(239, 68, 68, 0.3); }
+
+    .btn-add {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px dashed rgba(16, 185, 129, 0.5);
+      color: var(--accent-green);
+      padding: 0.65rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn-add:hover {
+      background: rgba(16, 185, 129, 0.25);
+      border-style: solid;
+    }
+
+    /* Results Grid - 8 cards */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 800px) {
+      .results-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .result-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .result-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+
+    .result-card.blue::before { background: var(--gradient-1); }
+    .result-card.green::before { background: var(--gradient-success); }
+    .result-card.yellow::before { background: var(--gradient-warning); }
+    .result-card.purple::before { background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%); }
+    .result-card.red::before { background: var(--gradient-danger); }
+    .result-card.cyan::before { background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%); }
+    .result-card.orange::before { background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); }
+
+    .result-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.3rem;
+    }
+
+    .result-value {
+      font-family: 'Archivo Black', sans-serif;
+      font-size: 1.25rem;
+      color: var(--text-primary);
+    }
+
+    .result-card.blue .result-value { color: var(--accent-blue); }
+    .result-card.green .result-value { color: var(--accent-green); }
+    .result-card.yellow .result-value { color: var(--accent-yellow); }
+    .result-card.purple .result-value { color: var(--accent-purple); }
+    .result-card.red .result-value { color: var(--accent-red); }
+    .result-card.cyan .result-value { color: var(--accent-cyan); }
+    .result-card.orange .result-value { color: var(--accent-orange); }
+
+    /* Dual Gauge Section */
+    .gauges-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 700px) {
+      .gauges-section { grid-template-columns: 1fr; }
+    }
+
+    .gauge-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .gauge-card h3 {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 1rem;
+      font-weight: 600;
+    }
+
+    .gauge-wrapper {
+      position: relative;
+      width: 140px;
+      height: 140px;
+      margin: 0 auto 0.75rem;
+    }
+
+    .gauge-bg {
+      fill: none;
+      stroke: var(--border);
+      stroke-width: 12;
+    }
+
+    .gauge-fill {
+      fill: none;
+      stroke-width: 12;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.8s ease, stroke 0.3s ease;
+      transform: rotate(-90deg);
+      transform-origin: center;
+    }
+
+    .gauge-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .gauge-value {
+      font-family: 'Archivo Black', sans-serif;
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    .gauge-sublabel {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .gauge-description {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      line-height: 1.4;
+    }
+
+    /* Breakdown mini stats */
+    .breakdown-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .breakdown-stat { text-align: center; }
+    .breakdown-stat-value { font-weight: 700; font-size: 0.9rem; }
+    .breakdown-stat-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    /* Legenda */
+    .legenda {
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--bg-input);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .legenda-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+    }
+
+    .legenda-dot { width: 10px; height: 10px; border-radius: 3px; }
+    .legenda-dot.ok { background: var(--accent-green); }
+    .legenda-dot.atencao { background: var(--accent-yellow); }
+    .legenda-dot.erro { background: var(--accent-red); }
+    .legenda-dot.pp { background: var(--accent-green); }
+    .legenda-dot.pnp { background: var(--accent-orange); }
+
+    /* Table */
+    .table-container { overflow-x: auto; }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+    }
+
+    .data-table th {
+      background: var(--bg-card);
+      padding: 0.6rem 0.4rem;
+      text-align: left;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      font-size: 0.7rem;
+    }
+
+    .data-table td {
+      padding: 0.5rem 0.4rem;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.2s ease;
+    }
+
+    .data-table tr:hover td { background: var(--bg-card-hover); }
+
+    .data-table .hora-cell {
+      font-weight: 700;
+      color: var(--accent-cyan);
+      white-space: nowrap;
+      font-size: 0.7rem;
+    }
+
+    .data-table .paradas-cell { max-width: 160px; }
+
+    .parada-tag {
+      display: inline-block;
+      padding: 0.15rem 0.35rem;
+      border-radius: 3px;
+      font-size: 0.65rem;
+      margin: 0.1rem;
+      white-space: nowrap;
+    }
+
+    .parada-tag.pp {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: var(--accent-green);
+    }
+
+    .parada-tag.pnp {
+      background: rgba(249, 115, 22, 0.15);
+      border: 1px solid rgba(249, 115, 22, 0.3);
+      color: var(--accent-orange);
+    }
+
+    .data-table input.production-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem;
+      color: var(--text-primary);
+      font-size: 0.75rem;
+      width: 55px;
+      text-align: center;
+      font-family: inherit;
+    }
+
+    .data-table input.production-input:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    /* Status cells */
+    .status-ok { color: var(--accent-green); font-weight: 700; }
+    .status-atencao { color: var(--accent-yellow); font-weight: 700; }
+    .status-erro { color: var(--accent-red); font-weight: 700; }
+    .status-neutro { color: var(--text-muted); }
+
+    /* Row highlights */
+    .row-erro { background: rgba(239, 68, 68, 0.12) !important; }
+    .row-atencao { background: rgba(245, 158, 11, 0.1) !important; }
+
+    /* Alerts */
+    .alert-box {
+      border-radius: 10px;
+      padding: 0.875rem 1rem;
+      margin-top: 1rem;
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-start;
+    }
+
+    .alert-box.warning {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(217, 119, 6, 0.1) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .alert-box.danger {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(249, 115, 22, 0.1) 100%);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .alert-box.success {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.1) 100%);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .alert-box.info {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(6, 182, 212, 0.1) 100%);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .alert-icon { font-size: 1.1rem; flex-shrink: 0; }
+
+    .alert-content h4 {
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      font-size: 0.85rem;
+    }
+
+    .alert-box.warning .alert-content h4 { color: var(--accent-yellow); }
+    .alert-box.danger .alert-content h4 { color: var(--accent-red); }
+    .alert-box.success .alert-content h4 { color: var(--accent-green); }
+    .alert-box.info .alert-content h4 { color: var(--accent-blue); }
+
+    .alert-content p {
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    /* Info Panel */
+    .info-panel {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      border-radius: 10px;
+      padding: 0.875rem;
+      margin-bottom: 0.875rem;
+    }
+
+    .info-panel h4 {
+      color: var(--accent-cyan);
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      font-size: 0.85rem;
+    }
+
+    .info-panel p {
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+
+    .info-panel .legenda-inline {
+      display: flex;
+      gap: 1rem;
+      margin-top: 0.5rem;
+      font-size: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .info-panel .legenda-inline span {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .didatica-note {
+      margin-top: 0.6rem;
+      padding-top: 0.6rem;
+      border-top: 1px solid rgba(6,182,212,0.25);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      color: var(--text-muted);
+    }
+
+    .empty-state-icon {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      opacity: 0.5;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg-dark); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* Column width helpers */
+    .col-narrow { width: 45px; }
+    .col-medium { width: 60px; }
+  </style>
+</head>
+
+<body>
+  <button class="theme-toggle" onclick="toggleTheme()">
+    <span class="theme-toggle-icon" id="theme-icon">🌙</span>
+    <span class="theme-toggle-label" id="theme-label">Escuro</span>
+  </button>
+
+  <div class="container">
+    <header class="header">
+      <div class="header-badge">Módulo de Treinamento</div>
+      <h1>Simulador de Produção</h1>
+      <p class="subtitle">
+        Entenda como a marcação correta das paradas impacta <strong>Eficiência Operacional</strong> (durante o tempo em que a máquina rodou)
+        e <strong>Disponibilidade</strong> (impacto de <strong>PNP</strong> dentro do tempo planejado).
+      </p>
+    </header>
+
+    <div class="main-grid">
+      <div class="config-panel">
+        <!-- Turno -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon purple">🕐</div>
+            <h2 class="card-title">Configuração do Turno</h2>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Início do Turno</label>
+              <input type="time" class="form-input" id="turno-inicio" value="07:00" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Término do Turno</label>
+              <input type="time" class="form-input" id="turno-termino" value="17:00" />
+            </div>
+          </div>
+
+          <div class="turno-display">
+            <div class="turno-stat">
+              <div class="turno-stat-value" id="turno-horas">10h</div>
+              <div class="turno-stat-label">Duração</div>
+            </div>
+            <div class="turno-stat">
+              <div class="turno-stat-value" id="turno-minutos">600</div>
+              <div class="turno-stat-label">Minutos</div>
+            </div>
+            <div class="turno-stat">
+              <div class="turno-stat-value" id="turno-slots">10</div>
+              <div class="turno-stat-label">Horas</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Velocidade -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon blue">⚡</div>
+            <h2 class="card-title">Velocidade Padrão</h2>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Peças por hora</label>
+            <input type="number" class="form-input" id="velocidade" value="60" min="1" max="1000" />
+          </div>
+
+          <div class="speed-display">
+            <div class="speed-value" id="speed-display">60</div>
+            <div class="speed-unit">peças/hora = <span id="speed-per-min">1.00</span> peças/min</div>
+          </div>
+
+          <div class="tolerancia-section">
+            <div class="tolerancia-title">
+              <span>⚙️</span> Variação Permitida (Tolerância)
+            </div>
+            <div class="tolerancia-grid">
+              <div class="tolerancia-item">
+                <label>Efic. Operacional</label>
+                <input type="number" id="tol-eficiencia" value="5" min="0" max="50" step="1" />
+                <span>%</span>
+              </div>
+              <div class="tolerancia-item">
+                <label>Vel. Média</label>
+                <input type="number" id="tol-velocidade" value="5" min="0" max="50" step="1" />
+                <span>%</span>
+              </div>
+              <div class="tolerancia-item">
+                <label>Tempo s/ Reporte</label>
+                <input type="number" id="tol-tempo" value="5" min="0" max="60" step="1" />
+                <span>min</span>
+              </div>
+              <div class="tolerancia-item">
+                <label>Disponibilidade</label>
+                <input type="number" id="tol-disponibilidade" value="5" min="0" max="50" step="1" />
+                <span>%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Paradas -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon cyan">⏱️</div>
+            <h2 class="card-title">Códigos de Parada</h2>
+          </div>
+
+          <div class="info-panel">
+            <h4>💡 PP vs PNP (Treinamento)</h4>
+            <p>
+              <strong>PP</strong> = Parada Programada (ex.: almoço, ginástica). Não entra como perda de disponibilidade.<br />
+              <strong>PNP</strong> = Parada Não Programada (ex.: quebra). Penaliza disponibilidade no tempo planejado.
+            </p>
+            <div class="legenda-inline">
+              <span><div class="legenda-dot pp"></div> PP</span>
+              <span><div class="legenda-dot pnp"></div> PNP</span>
+            </div>
+            <div class="didatica-note">
+              Regras do simulador: <strong>Tempo Operando</strong> = Total - PP - PNP.<br />
+              Para <strong>Disponibilidade</strong>: Tempo Planejado = Total - PP; Runtime = Planejado - PNP.<br />
+              Se PP e PNP se sobrepuserem, o simulador considera <strong>PP com prioridade</strong> (minutos em PP não contam como PNP).
+            </div>
+          </div>
+
+          <div class="paradas-list" id="paradas-list"></div>
+
+          <button class="btn-add" onclick="addParada()">
+            <span>+</span> Adicionar Parada
+          </button>
+        </div>
+      </div>
+
+      <!-- Results Panel -->
+      <div class="results-panel">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon green">📊</div>
+            <h2 class="card-title">Resultados do Turno</h2>
+          </div>
+
+          <!-- 8 Cards de Resumo -->
+          <div class="results-grid">
+            <div class="result-card purple">
+              <div class="result-label">Tempo Total</div>
+              <div class="result-value" id="res-tempo-total">600m</div>
+            </div>
+            <div class="result-card green">
+              <div class="result-label">PP (Programada)</div>
+              <div class="result-value" id="res-pp-total">0m</div>
+            </div>
+            <div class="result-card orange">
+              <div class="result-label">PNP (Não Prog.)</div>
+              <div class="result-value" id="res-pnp-total">0m</div>
+            </div>
+            <div class="result-card cyan">
+              <div class="result-label">Tempo Operando</div>
+              <div class="result-value" id="res-operando">600m</div>
+            </div>
+            <div class="result-card blue">
+              <div class="result-label">Máx. Durante Op.</div>
+              <div class="result-value" id="res-max-possivel">600</div>
+            </div>
+            <div class="result-card yellow">
+              <div class="result-label">Produzido</div>
+              <div class="result-value" id="res-produzido">0</div>
+            </div>
+            <div class="result-card cyan">
+              <div class="result-label">Horas &lt; 100%</div>
+              <div class="result-value" id="res-under-100">0</div>
+            </div>
+            <div class="result-card red">
+              <div class="result-label">Horas &gt; 100%</div>
+              <div class="result-value" id="res-over-100">0</div>
+            </div>
+          </div>
+
+          <!-- Dual Gauges -->
+          <div class="gauges-section">
+            <!-- Gauge 1: Eficiência Operacional -->
+            <div class="gauge-card">
+              <h3>📈 Eficiência Operacional</h3>
+              <div class="gauge-wrapper">
+                <svg width="140" height="140" viewBox="0 0 140 140">
+                  <circle class="gauge-bg" cx="70" cy="70" r="58"></circle>
+                  <circle class="gauge-fill" id="gauge-eficiencia" cx="70" cy="70" r="58"
+                          stroke-dasharray="364" stroke-dashoffset="364"></circle>
+                </svg>
+                <div class="gauge-text">
+                  <div class="gauge-value" id="valor-eficiencia">0%</div>
+                  <div class="gauge-sublabel">Produzido / Máx</div>
+                </div>
+              </div>
+              <div class="gauge-description">
+                Mede o desempenho <strong>somente</strong> durante o tempo em que a máquina estava operando
+              </div>
+              <div class="breakdown-stats">
+                <div class="breakdown-stat">
+                  <div class="breakdown-stat-value" id="bd-produzido">0</div>
+                  <div class="breakdown-stat-label">Produzido</div>
+                </div>
+                <div class="breakdown-stat">
+                  <div class="breakdown-stat-value" id="bd-max">0</div>
+                  <div class="breakdown-stat-label">Máx Durante Op.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Gauge 2: Disponibilidade -->
+            <div class="gauge-card">
+              <h3>⏰ Disponibilidade (Impacto PNP)</h3>
+              <div class="gauge-wrapper">
+                <svg width="140" height="140" viewBox="0 0 140 140">
+                  <circle class="gauge-bg" cx="70" cy="70" r="58"></circle>
+                  <circle class="gauge-fill" id="gauge-disponibilidade" cx="70" cy="70" r="58"
+                          stroke-dasharray="364" stroke-dashoffset="364"></circle>
+                </svg>
+                <div class="gauge-text">
+                  <div class="gauge-value" id="valor-disponibilidade">0%</div>
+                  <div class="gauge-sublabel">Runtime / Planejado</div>
+                </div>
+              </div>
+              <div class="gauge-description">
+                Mede quanto do tempo planejado foi perdido por paradas não programadas (PNP)
+              </div>
+              <div class="breakdown-stats">
+                <div class="breakdown-stat">
+                  <div class="breakdown-stat-value" id="bd-runtime">0m</div>
+                  <div class="breakdown-stat-label">Runtime</div>
+                </div>
+                <div class="breakdown-stat">
+                  <div class="breakdown-stat-value" id="bd-planejado">0m</div>
+                  <div class="breakdown-stat-label">Planejado</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Legenda -->
+          <div class="legenda">
+            <div class="legenda-item">
+              <div class="legenda-dot ok"></div>
+              <span>OK</span>
+            </div>
+            <div class="legenda-item">
+              <div class="legenda-dot atencao"></div>
+              <span>⚠️ Dentro tolerância</span>
+            </div>
+            <div class="legenda-item">
+              <div class="legenda-dot erro"></div>
+              <span>❌ Fora tolerância</span>
+            </div>
+            <div class="legenda-item" style="margin-left: auto;">
+              <div class="legenda-dot pp"></div>
+              <span>PP</span>
+            </div>
+            <div class="legenda-item">
+              <div class="legenda-dot pnp"></div>
+              <span>PNP</span>
+            </div>
+          </div>
+
+          <!-- Tabela por Hora -->
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+              <tr>
+                <th>Hora</th>
+                <th>Paradas</th>
+                <th class="col-narrow">PP</th>
+                <th class="col-narrow">PNP</th>
+                <th class="col-narrow">Operando</th>
+                <th class="col-narrow">Máx</th>
+                <th class="col-medium">Produzido</th>
+                <th>Efic. Op.</th>
+                <th>Vel. Média</th>
+                <th>Δ Tempo</th>
+                <th>Dispon.</th>
+              </tr>
+              </thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+
+          <div id="alerts-container"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Estado
+    let paradas = [
+      { nome: 'GINÁSTICA', inicio: '07:00', termino: '07:10', tipo: 'PP' },
+      { nome: 'ALMOÇO', inicio: '11:00', termino: '11:40', tipo: 'PP' }
+    ];
+
+    let horasData = [];
+    let currentTheme = 'dark';
+
+    function toggleTheme() {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', currentTheme);
+
+      const icon = document.getElementById('theme-icon');
+      const label = document.getElementById('theme-label');
+
+      if (currentTheme === 'light') {
+        icon.textContent = '☀️';
+        label.textContent = 'Claro';
+      } else {
+        icon.textContent = '🌙';
+        label.textContent = 'Escuro';
+      }
+
+      localStorage.setItem('theme', currentTheme);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme) {
+        currentTheme = savedTheme;
+        document.documentElement.setAttribute('data-theme', currentTheme);
+        const icon = document.getElementById('theme-icon');
+        const label = document.getElementById('theme-label');
+        if (currentTheme === 'light') {
+          icon.textContent = '☀️';
+          label.textContent = 'Claro';
+        }
+      }
+
+      renderParadas();
+      calcularTudo();
+
+      document.getElementById('turno-inicio').addEventListener('change', calcularTudo);
+      document.getElementById('turno-termino').addEventListener('change', calcularTudo);
+
+      document.getElementById('velocidade').addEventListener('input', (e) => {
+        const vel = parseInt(e.target.value) || 60;
+        document.getElementById('speed-display').textContent = vel;
+        document.getElementById('speed-per-min').textContent = (vel / 60).toFixed(2);
+        calcularTudo();
+      });
+
+      document.getElementById('tol-eficiencia').addEventListener('input', recalcularEficiencias);
+      document.getElementById('tol-velocidade').addEventListener('input', recalcularEficiencias);
+      document.getElementById('tol-tempo').addEventListener('input', recalcularEficiencias);
+      document.getElementById('tol-disponibilidade').addEventListener('input', recalcularEficiencias);
+    });
+
+    function addParada() {
+      paradas.push({ nome: 'NOVA PARADA', inicio: '08:00', termino: '08:15', tipo: 'PNP' });
+      renderParadas();
+      calcularTudo();
+    }
+
+    function removeParada(index) {
+      paradas.splice(index, 1);
+      renderParadas();
+      calcularTudo();
+    }
+
+    function updateParada(index, field, value) {
+      paradas[index][field] = value;
+      if (field === 'tipo') renderParadas();
+      calcularTudo();
+    }
+
+    function setTipo(index, tipo) {
+      paradas[index].tipo = tipo;
+      renderParadas();
+      calcularTudo();
+    }
+
+    function renderParadas() {
+      const container = document.getElementById('paradas-list');
+
+      if (paradas.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">📋</div>
+            <p>Nenhuma parada registrada</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = paradas.map((p, i) => `
+        <div class="parada-item ${p.tipo.toLowerCase()}">
+          <div class="parada-row-1">
+            <input type="text" class="form-input"
+                   value="${escapeHtml(p.nome)}"
+                   onchange="updateParada(${i}, 'nome', this.value)"
+                   placeholder="Código da parada">
+            <button class="btn-remove" onclick="removeParada(${i})">×</button>
+          </div>
+          <div class="parada-row-2">
+            <input type="time" class="form-input"
+                   value="${p.inicio}"
+                   onchange="updateParada(${i}, 'inicio', this.value)">
+            <input type="time" class="form-input"
+                   value="${p.termino}"
+                   onchange="updateParada(${i}, 'termino', this.value)">
+            <div class="tipo-toggle">
+              <button class="tipo-btn pp ${p.tipo === 'PP' ? 'active' : ''}"
+                      onclick="setTipo(${i}, 'PP')">PP</button>
+              <button class="tipo-btn pnp ${p.tipo === 'PNP' ? 'active' : ''}"
+                      onclick="setTipo(${i}, 'PNP')">PNP</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function timeToMinutes(timeStr) {
+      if (!timeStr) return 0;
+      const [h, m] = timeStr.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(minutes) {
+      const h = Math.floor(minutes / 60);
+      const m = minutes % 60;
+      return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+    }
+
+    function getHourSlots(inicioTurno, terminoTurno) {
+      const slots = [];
+      let inicio = timeToMinutes(inicioTurno);
+      const termino = timeToMinutes(terminoTurno);
+      let fim = termino < inicio ? termino + 24 * 60 : termino;
+
+      while (inicio < fim) {
+        const horaInicio = inicio;
+        const horaFim = Math.min(horaInicio + 60, fim);
+
+        slots.push({
+          inicio: horaInicio,
+          fim: horaFim,
+          label: `${minutesToTime(horaInicio % (24 * 60))} - ${minutesToTime(horaFim % (24 * 60))}`,
+          duracaoTotal: horaFim - horaInicio
+        });
+
+        inicio += 60;
+      }
+
+      return slots;
+    }
+
+    // Para exibição: total de minutos por parada dentro do slot (sem prioridade PP>PNP)
+    function getParadasNaHora(horaInicio, horaFim) {
+      const resultado = [];
+
+      for (const p of paradas) {
+        const pInicio = timeToMinutes(p.inicio);
+        let pFim = timeToMinutes(p.termino);
+        if (pFim <= pInicio) pFim += 24 * 60;
+
+        const overlapStart = Math.max(pInicio, horaInicio);
+        const overlapEnd = Math.min(pFim, horaFim);
+
+        if (overlapStart < overlapEnd) {
+          resultado.push({
+            nome: p.nome,
+            minutos: overlapEnd - overlapStart,
+            tipo: p.tipo
+          });
+        }
+      }
+      return resultado;
+    }
+
+    // Cálculo robusto (com prioridade PP sobre PNP e sem dupla-contagem)
+    function computeMinutesByType(slotInicio, slotFim) {
+      const dur = Math.max(0, slotFim - slotInicio);
+      const timeline = new Array(dur).fill(''); // '', 'PNP', 'PP'
+
+      // Preencher PNP primeiro
+      for (const p of paradas) {
+        if (p.tipo !== 'PNP') continue;
+        const pInicio = timeToMinutes(p.inicio);
+        let pFim = timeToMinutes(p.termino);
+        if (pFim <= pInicio) pFim += 24 * 60;
+
+        const start = Math.max(pInicio, slotInicio);
+        const end = Math.min(pFim, slotFim);
+        for (let t = start; t < end; t++) {
+          const idx = t - slotInicio;
+          if (idx >= 0 && idx < dur) timeline[idx] = 'PNP';
+        }
+      }
+
+      // PP sobrescreve PNP (prioridade)
+      for (const p of paradas) {
+        if (p.tipo !== 'PP') continue;
+        const pInicio = timeToMinutes(p.inicio);
+        let pFim = timeToMinutes(p.termino);
+        if (pFim <= pInicio) pFim += 24 * 60;
+
+        const start = Math.max(pInicio, slotInicio);
+        const end = Math.min(pFim, slotFim);
+        for (let t = start; t < end; t++) {
+          const idx = t - slotInicio;
+          if (idx >= 0 && idx < dur) timeline[idx] = 'PP';
+        }
+      }
+
+      let pp = 0, pnp = 0;
+      for (const v of timeline) {
+        if (v === 'PP') pp++;
+        else if (v === 'PNP') pnp++;
+      }
+
+      return { minPP: pp, minPNP: pnp, duracao: dur };
+    }
+
+    function detectOverlapPPPNP() {
+      // Detecta se existe qualquer minuto do turno em que PP e PNP se sobrepõem
+      // (baseado em grade de minutos do turno, simples e suficiente pro treino)
+      const turnoInicio = document.getElementById('turno-inicio').value;
+      const turnoTermino = document.getElementById('turno-termino').value;
+      let inicioMin = timeToMinutes(turnoInicio);
+      let terminoMin = timeToMinutes(turnoTermino);
+      if (terminoMin <= inicioMin) terminoMin += 24 * 60;
+
+      const dur = terminoMin - inicioMin;
+      if (dur <= 0) return false;
+
+      const ppLine = new Array(dur).fill(false);
+      const pnpLine = new Array(dur).fill(false);
+
+      for (const p of paradas) {
+        const pInicio = timeToMinutes(p.inicio);
+        let pFim = timeToMinutes(p.termino);
+        if (pFim <= pInicio) pFim += 24 * 60;
+
+        const start = Math.max(pInicio, inicioMin);
+        const end = Math.min(pFim, terminoMin);
+
+        for (let t = start; t < end; t++) {
+          const idx = t - inicioMin;
+          if (idx < 0 || idx >= dur) continue;
+          if (p.tipo === 'PP') ppLine[idx] = true;
+          if (p.tipo === 'PNP') pnpLine[idx] = true;
+        }
+      }
+
+      for (let i = 0; i < dur; i++) {
+        if (ppLine[i] && pnpLine[i]) return true;
+      }
+      return false;
+    }
+
+    function updateProducao(horaIndex, value) {
+      horasData[horaIndex].produzido = parseInt(value) || 0;
+      recalcularEficiencias();
+    }
+
+    function calcularTudo() {
+      const turnoInicio = document.getElementById('turno-inicio').value;
+      const turnoTermino = document.getElementById('turno-termino').value;
+      const velocidade = parseInt(document.getElementById('velocidade').value) || 60;
+      const ratePerMin = velocidade / 60;
+
+      let inicioMin = timeToMinutes(turnoInicio);
+      let terminoMin = timeToMinutes(turnoTermino);
+      if (terminoMin <= inicioMin) terminoMin += 24 * 60;
+
+      const duracaoMin = terminoMin - inicioMin;
+      const duracaoHoras = duracaoMin / 60;
+
+      document.getElementById('turno-horas').textContent = `${duracaoHoras.toFixed(1)}h`;
+      document.getElementById('turno-minutos').textContent = duracaoMin;
+      document.getElementById('turno-slots').textContent = Math.ceil(duracaoHoras);
+
+      const slots = getHourSlots(turnoInicio, turnoTermino);
+
+      const produzidoAnterior = {};
+      horasData.forEach((h) => { produzidoAnterior[h.label] = h.produzido; });
+
+      horasData = slots.map((slot) => {
+        const paradasNaHora = getParadasNaHora(slot.inicio, slot.fim);
+
+        // Robust: sem dupla contagem e PP > PNP
+        const { minPP, minPNP } = computeMinutesByType(slot.inicio, slot.fim);
+
+        // Tempo Operando (máquina realmente rodando) = Total - PP - PNP
+        const operatingMin = Math.max(0, slot.duracaoTotal - minPP - minPNP);
+
+        // Tempo Planejado (para disponibilidade) = Total - PP
+        const plannedMin = Math.max(0, slot.duracaoTotal - minPP);
+
+        // Runtime (para disponibilidade) = Planejado - PNP (PNP já exclui os minutos dentro de PP)
+        const runtimeMin = Math.max(0, plannedMin - minPNP);
+
+        // Máximo durante operação (usar exato para cálculo; arredondar só pra exibir)
+        const maxDuringOperatingExact = operatingMin * ratePerMin;
+        const maxDuringOperatingDisplay = Math.round(maxDuringOperatingExact);
+
+        const produzido = produzidoAnterior[slot.label] !== undefined ? produzidoAnterior[slot.label] : 0;
+
+        return {
+          ...slot,
+          paradasNaHora,
+          minPP,
+          minPNP,
+          operatingMin,
+          plannedMin,
+          runtimeMin,
+          maxDuringOperatingExact,
+          maxDuringOperatingDisplay,
+          produzido,
+          eficienciaOperacional: 0,
+          disponibilidade: 0
+        };
+      });
+
+      renderTabela();
+      recalcularEficiencias();
+    }
+
+    function renderTabela() {
+      const tbody = document.getElementById('table-body');
+
+      tbody.innerHTML = horasData.map((h, i) => `
+        <tr id="row-${i}">
+          <td class="hora-cell">${h.label}</td>
+          <td class="paradas-cell">
+            ${h.paradasNaHora.length > 0
+              ? h.paradasNaHora.map(p => `<span class="parada-tag ${p.tipo.toLowerCase()}">${escapeHtml(p.nome)} (${p.minutos}m)</span>`).join('')
+              : '<span style="color: var(--text-muted);">-</span>'}
+          </td>
+          <td>${h.minPP}m</td>
+          <td>${h.minPNP}m</td>
+          <td>${h.operatingMin}m</td>
+          <td><strong>${h.maxDuringOperatingDisplay}</strong></td>
+          <td>
+            <input type="number" class="production-input"
+              value="${h.produzido}"
+              min="0"
+              oninput="updateProducao(${i}, this.value)">
+          </td>
+          <td id="eff-${i}">-</td>
+          <td id="vel-${i}">-</td>
+          <td id="tempo-${i}">-</td>
+          <td id="disp-${i}">-</td>
+        </tr>
+      `).join('');
+    }
+
+    function recalcularEficiencias() {
+      const velocidade = parseInt(document.getElementById('velocidade').value) || 60;
+
+      const tolEficiencia = parseFloat(document.getElementById('tol-eficiencia').value) || 0;
+      const tolVelocidade = parseFloat(document.getElementById('tol-velocidade').value) || 0;
+      const tolTempo = parseFloat(document.getElementById('tol-tempo').value) || 0;
+      const tolDisponibilidade = parseFloat(document.getElementById('tol-disponibilidade').value) || 0;
+
+      let totalProduzido = 0;
+      let totalMaxDuringOpExact = 0;
+      let totalOperatingMin = 0;
+      let totalPlannedMin = 0;
+      let totalRuntimeMin = 0;
+      let totalPP = 0;
+      let totalPNP = 0;
+
+      let horasOver100 = 0;
+      let horasUnder100 = 0;
+
+      // Delta separado (didático)
+      let totalDeltaPos = 0; // faltou reporte
+      let totalDeltaNeg = 0; // reportou demais (ou velocidade alterada)
+
+      horasData.forEach((h, i) => {
+        const row = document.getElementById(`row-${i}`);
+        const effCell = document.getElementById(`eff-${i}`);
+        const velCell = document.getElementById(`vel-${i}`);
+        const tempoCell = document.getElementById(`tempo-${i}`);
+        const dispCell = document.getElementById(`disp-${i}`);
+
+        if (!row || !effCell || !velCell || !tempoCell || !dispCell) return;
+
+        row.classList.remove('row-erro', 'row-atencao');
+        let rowHasError = false;
+        let rowHasWarning = false;
+
+        // === EFICIÊNCIA OPERACIONAL ===
+        let eficienciaOp = 0;
+        if (h.maxDuringOperatingExact > 0) {
+          eficienciaOp = (h.produzido / h.maxDuringOperatingExact) * 100;
+        } else if (h.produzido > 0) {
+          eficienciaOp = 999; // Produziu sem tempo de operação
+        }
+        h.eficienciaOperacional = eficienciaOp;
+
+        let effStatus = 'neutro';
+        let effDisplay = '-';
+
+        if (h.produzido === 0 && h.maxDuringOperatingExact === 0) {
+          effStatus = 'neutro';
+          effDisplay = '-';
+        } else if (h.maxDuringOperatingExact === 0 && h.produzido > 0) {
+          effStatus = 'erro';
+          effDisplay = `Sem Operação ❌`;
+          rowHasError = true;
+          horasOver100++; // sinal forte
+        } else if (eficienciaOp > 100) {
+          effStatus = 'erro';
+          effDisplay = `${eficienciaOp.toFixed(1)}% ❌`;
+          horasOver100++;
+          rowHasError = true;
+        } else if (h.produzido === 0) {
+          effStatus = 'neutro';
+          effDisplay = '-';
+        } else {
+          const desvio = 100 - eficienciaOp;
+
+          if (desvio <= 0.5) {
+            effStatus = 'ok';
+            effDisplay = `${eficienciaOp.toFixed(1)}%`;
+          } else if (desvio <= tolEficiencia) {
+            effStatus = 'atencao';
+            effDisplay = `${eficienciaOp.toFixed(1)}% ⚠️`;
+            rowHasWarning = true;
+          } else {
+            effStatus = 'erro';
+            effDisplay = `${eficienciaOp.toFixed(1)}% ❌`;
+            rowHasError = true;
+          }
+
+          // Contagem didática: horas < 100% (somente quando faz sentido)
+          if (h.produzido > 0 && h.maxDuringOperatingExact > 0 && eficienciaOp < 100) horasUnder100++;
+        }
+
+        effCell.innerHTML = `<span class="status-${effStatus}">${effDisplay}</span>`;
+
+        // === VELOCIDADE MÉDIA ===
+        let velMedia = 0;
+        if (h.operatingMin > 0) {
+          velMedia = (h.produzido / h.operatingMin) * 60;
+        }
+
+        let velStatus = 'neutro';
+        let velDisplay = '-';
+
+        if (h.operatingMin === 0 && h.produzido > 0) {
+          velStatus = 'erro';
+          velDisplay = `- ❌`;
+          rowHasError = true;
+        } else if (h.produzido === 0 || h.operatingMin === 0) {
+          velStatus = 'neutro';
+          velDisplay = '-';
+        } else {
+          const velDesvioPercent = Math.abs((velMedia - velocidade) / velocidade) * 100;
+
+          if (velDesvioPercent <= 0.5) {
+            velStatus = 'ok';
+            velDisplay = `${velMedia.toFixed(1)}`;
+          } else if (velDesvioPercent <= tolVelocidade) {
+            velStatus = 'atencao';
+            velDisplay = `${velMedia.toFixed(1)} ⚠️`;
+            rowHasWarning = true;
+          } else {
+            velStatus = 'erro';
+            velDisplay = `${velMedia.toFixed(1)} ❌`;
+            rowHasError = true;
+          }
+        }
+
+        velCell.innerHTML = `<span class="status-${velStatus}">${velDisplay}</span>`;
+
+        // === TEMPO SEM REPORTE (Delta) ===
+        let deltaTempo = 0;
+
+        if (h.maxDuringOperatingExact > 0 || h.produzido > 0) {
+          const diferencaPecas = h.maxDuringOperatingExact - h.produzido; // usa exato (menos ruído)
+          deltaTempo = (diferencaPecas / velocidade) * 60; // em minutos
+        }
+
+        let tempoStatus = 'neutro';
+        let tempoDisplay = '-';
+        const absDelta = Math.abs(deltaTempo);
+
+        if (h.produzido === 0 && h.maxDuringOperatingExact === 0) {
+          tempoStatus = 'neutro';
+          tempoDisplay = '-';
+        } else if (absDelta < 0.5) {
+          tempoStatus = 'ok';
+          tempoDisplay = '0m';
+        } else {
+          const sign = deltaTempo >= 0 ? '+' : '-';
+
+          if (absDelta <= tolTempo) {
+            tempoStatus = 'atencao';
+            tempoDisplay = `${sign}${absDelta.toFixed(0)}m ⚠️`;
+            rowHasWarning = true;
+          } else {
+            tempoStatus = 'erro';
+            tempoDisplay = `${sign}${absDelta.toFixed(0)}m ❌`;
+            rowHasError = true;
+          }
+        }
+
+        // acumular delta separado
+        if (deltaTempo > 0) totalDeltaPos += deltaTempo;
+        if (deltaTempo < 0) totalDeltaNeg += Math.abs(deltaTempo);
+
+        tempoCell.innerHTML = `<span class="status-${tempoStatus}">${tempoDisplay}</span>`;
+
+        // === DISPONIBILIDADE ===
+        let disponibilidade = 0;
+        if (h.plannedMin > 0) {
+          disponibilidade = (h.runtimeMin / h.plannedMin) * 100;
+        }
+        h.disponibilidade = disponibilidade;
+
+        let dispStatus = 'neutro';
+        let dispDisplay = '-';
+
+        if (h.plannedMin === 0) {
+          dispStatus = 'neutro';
+          dispDisplay = '-';
+        } else {
+          const desvio = 100 - disponibilidade;
+
+          if (desvio <= 0.5) {
+            dispStatus = 'ok';
+            dispDisplay = `${disponibilidade.toFixed(1)}%`;
+          } else if (desvio <= tolDisponibilidade) {
+            dispStatus = 'atencao';
+            dispDisplay = `${disponibilidade.toFixed(1)}% ⚠️`;
+            rowHasWarning = true;
+          } else {
+            dispStatus = 'erro';
+            dispDisplay = `${disponibilidade.toFixed(1)}% ❌`;
+            rowHasError = true;
+          }
+        }
+
+        dispCell.innerHTML = `<span class="status-${dispStatus}">${dispDisplay}</span>`;
+
+        // Highlight da linha
+        if (rowHasError) row.classList.add('row-erro');
+        else if (rowHasWarning) row.classList.add('row-atencao');
+
+        // Totais
+        totalProduzido += h.produzido;
+        totalMaxDuringOpExact += h.maxDuringOperatingExact;
+        totalOperatingMin += h.operatingMin;
+        totalPlannedMin += h.plannedMin;
+        totalRuntimeMin += h.runtimeMin;
+        totalPP += h.minPP;
+        totalPNP += h.minPNP;
+      });
+
+      // Calcular totais do turno
+      const turnoInicio = document.getElementById('turno-inicio').value;
+      const turnoTermino = document.getElementById('turno-termino').value;
+      let inicioMin = timeToMinutes(turnoInicio);
+      let terminoMin = timeToMinutes(turnoTermino);
+      if (terminoMin <= inicioMin) terminoMin += 24 * 60;
+      const duracaoMin = terminoMin - inicioMin;
+
+      // Eficiência Operacional Total
+      let eficienciaOpTotal = 0;
+      if (totalMaxDuringOpExact > 0) {
+        eficienciaOpTotal = (totalProduzido / totalMaxDuringOpExact) * 100;
+      } else if (totalProduzido > 0) {
+        eficienciaOpTotal = 999;
+      }
+
+      // Disponibilidade Total
+      let disponibilidadeTotal = 0;
+      if (totalPlannedMin > 0) {
+        disponibilidadeTotal = (totalRuntimeMin / totalPlannedMin) * 100;
+      }
+
+      // Atualizar cards de resumo (display arredondado)
+      document.getElementById('res-tempo-total').textContent = `${duracaoMin}m`;
+      document.getElementById('res-pp-total').textContent = `${totalPP}m`;
+      document.getElementById('res-pnp-total').textContent = `${totalPNP}m`;
+      document.getElementById('res-operando').textContent = `${totalOperatingMin}m`;
+      document.getElementById('res-max-possivel').textContent = Math.round(totalMaxDuringOpExact);
+      document.getElementById('res-produzido').textContent = totalProduzido;
+      document.getElementById('res-over-100').textContent = horasOver100;
+      document.getElementById('res-under-100').textContent = horasUnder100;
+
+      // Atualizar breakdown stats dos gauges
+      document.getElementById('bd-produzido').textContent = totalProduzido;
+      document.getElementById('bd-max').textContent = Math.round(totalMaxDuringOpExact);
+      document.getElementById('bd-runtime').textContent = `${totalRuntimeMin}m`;
+      document.getElementById('bd-planejado').textContent = `${totalPlannedMin}m`;
+
+      // Atualizar gauges
+      updateGauge('gauge-eficiencia', 'valor-eficiencia', eficienciaOpTotal);
+      updateGauge('gauge-disponibilidade', 'valor-disponibilidade', disponibilidadeTotal);
+
+      // Alertas
+      const hasOverlap = detectOverlapPPPNP();
+      renderAlertas({
+        horasOver100,
+        horasUnder100,
+        eficienciaOpTotal,
+        disponibilidadeTotal,
+        totalPNP,
+        totalDeltaPos,
+        totalDeltaNeg,
+        hasOverlap
+      });
+    }
+
+    function updateGauge(gaugeId, valueId, percent) {
+      const gauge = document.getElementById(gaugeId);
+      const valueDisplay = document.getElementById(valueId);
+
+      const circumference = 364; // 2 * PI * 58
+      const fillPercent = Math.min(percent, 100);
+      const offset = circumference - (circumference * fillPercent / 100);
+
+      gauge.style.strokeDashoffset = offset;
+
+      let color;
+      if (percent > 100) color = '#ef4444';
+      else if (percent >= 95) color = '#10b981';
+      else if (percent >= 80) color = '#f59e0b';
+      else color = '#ef4444';
+
+      gauge.style.stroke = color;
+      valueDisplay.textContent = percent.toFixed(1) + '%';
+      valueDisplay.style.color = color;
+    }
+
+    function renderAlertas(payload) {
+      const {
+        horasOver100,
+        horasUnder100,
+        eficienciaOpTotal,
+        disponibilidadeTotal,
+        totalPNP,
+        totalDeltaPos,
+        totalDeltaNeg,
+        hasOverlap
+      } = payload;
+
+      const container = document.getElementById('alerts-container');
+      let html = '';
+
+      if (hasOverlap) {
+        html += `
+          <div class="alert-box warning">
+            <span class="alert-icon">🧩</span>
+            <div class="alert-content">
+              <h4>Sobreposição PP x PNP detectada</h4>
+              <p>Existe ao menos um período onde <strong>PP e PNP</strong> ocorreram ao mesmo tempo. O simulador considera <strong>PP com prioridade</strong>
+              (minutos dentro de PP não penalizam PNP na disponibilidade). Idealmente, evitar lançamentos sobrepostos.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (horasOver100 > 0) {
+        html += `
+          <div class="alert-box danger">
+            <span class="alert-icon">🚨</span>
+            <div class="alert-content">
+              <h4>${horasOver100} hora(s) com inconsistência (Eficiência &gt; 100% ou Produção sem Operação)</h4>
+              <p>Indica <strong>velocidade alterada sem comunicação</strong>, <strong>paradas mal classificadas</strong> ou <strong>preenchimento incorreto</strong>.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (totalPNP > 0 && disponibilidadeTotal < 95) {
+        html += `
+          <div class="alert-box warning">
+            <span class="alert-icon">⏰</span>
+            <div class="alert-content">
+              <h4>Disponibilidade impactada: ${disponibilidadeTotal.toFixed(1)}%</h4>
+              <p>As paradas não programadas (PNP) totalizaram <strong>${totalPNP} minutos</strong>, reduzindo o tempo disponível para produção.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (totalDeltaNeg > 10) {
+        html += `
+          <div class="alert-box danger">
+            <span class="alert-icon">❗</span>
+            <div class="alert-content">
+              <h4>Excesso de produção reportada: ~${totalDeltaNeg.toFixed(0)} min</h4>
+              <p>Foi reportada produção acima do máximo possível no tempo operando. Verifique <strong>velocidade</strong> ou <strong>classificação de paradas</strong>.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (totalDeltaPos > 10) {
+        html += `
+          <div class="alert-box warning">
+            <span class="alert-icon">📝</span>
+            <div class="alert-content">
+              <h4>Tempo sem reporte (faltante): ~${totalDeltaPos.toFixed(0)} min</h4>
+              <p>Há diferença entre o máximo possível e o produzido durante o tempo operando. Pode indicar <strong>microparadas</strong> não registradas ou perdas de performance.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (paradas.length === 0 && horasData.some(h => h.produzido > 0)) {
+        html += `
+          <div class="alert-box warning">
+            <span class="alert-icon">⚠️</span>
+            <div class="alert-content">
+              <h4>Nenhuma parada registrada</h4>
+              <p>Sem marcar paradas, o sistema considera todo o tempo como operando — isso mascara perdas.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (eficienciaOpTotal >= 95 && eficienciaOpTotal <= 100 && horasOver100 === 0 && paradas.length > 0 && horasData.some(h => h.produzido > 0)) {
+        html += `
+          <div class="alert-box success">
+            <span class="alert-icon">✅</span>
+            <div class="alert-content">
+              <h4>Excelente! Eficiência Operacional de ${eficienciaOpTotal.toFixed(1)}%</h4>
+              <p>Boa marcação e preenchimento demonstram o desempenho real durante o tempo operando.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (horasData.some(h => h.produzido > 0)) {
+        html += `
+          <div class="alert-box info">
+            <span class="alert-icon">ℹ️</span>
+            <div class="alert-content">
+              <h4>OEE Básico (Treinamento)</h4>
+              <p>Modelo simplificado: <strong>Performance</strong> está representada pela Eficiência Operacional e <strong>Qualidade</strong> é assumida como 100%.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+  </script>
+</body>
+</html>
